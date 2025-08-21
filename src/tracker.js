@@ -1,0 +1,207 @@
+import Storage from "./storage";
+
+class CalorieTracker {
+  constructor() {
+    this._setCalories = Storage.getCalorieLimit();
+    this._totalCalories = Storage.getTotalCalories();
+    this._consumedCalories = Storage.getConsumedCalories();
+    this._burnedCalories = Storage.getBurnedCalories();
+    this._meals = Storage.getMeals();
+    this._workouts = Storage.getWorkout();
+    this._renderStats();
+  }
+
+  // public methods
+
+  addMeal(meal) {
+    this._meals.push(meal);
+    this._totalCalories += meal.calories;
+    this._consumedCalories += meal.calories;
+    this._remainingCalories -= meal.calories;
+    Storage.setTotalCalorie(this._totalCalories);
+    Storage.setConsumedCalorie(this._consumedCalories);
+    Storage.setBurnedCalorie(this._burnedCalories);
+    Storage.setMeals(this._meals);
+    this._renderStats();
+  }
+
+  removeMeal(id) {
+    const mealIndex = this._meals.findIndex((meal) => meal.id === id);
+    if (mealIndex !== -1) {
+      const meal = this._meals[mealIndex];
+      this._meals.splice(mealIndex, 1);
+      this._totalCalories -= meal.calories;
+      this._consumedCalories -= meal.calories;
+      this._remainingCalories += meal.calories;
+      Storage.setTotalCalorie(this._totalCalories);
+      Storage.setConsumedCalorie(this._consumedCalories);
+      Storage.setBurnedCalorie(this._burnedCalories);
+      Storage.setMeals(this._meals);
+      this._renderStats();
+    }
+  }
+
+  addWorkOut(workout) {
+    this._workouts.push(workout);
+    this._totalCalories -= workout.calories;
+    this._burnedCalories += workout.calories;
+    this._remainingCalories += workout.calories;
+    Storage.setTotalCalorie(this._totalCalories);
+    Storage.setConsumedCalorie(this._consumedCalories);
+    Storage.setBurnedCalorie(this._burnedCalories);
+    Storage.setWorkouts(this._workouts);
+    this._renderStats();
+  }
+
+  removeWorkout(id) {
+    const workoutIndex = this._workouts.findIndex(
+      (workout) => workout.id === id
+    );
+    if (workoutIndex !== -1) {
+      const workout = this._workouts[workoutIndex];
+      this._workouts.splice(workoutIndex, 1);
+      this._totalCalories += workout.calories;
+      this._burnedCalories -= workout.calories;
+      this._remainingCalories -= workout.calories;
+      Storage.setTotalCalorie(this._totalCalories);
+      Storage.setConsumedCalorie(this._consumedCalories);
+      Storage.setBurnedCalorie(this._burnedCalories);
+      Storage.setWorkouts(this._workouts);
+      this._renderStats();
+    }
+  }
+
+  //private methods
+
+  _displaySetCalories() {
+    document.querySelector("#calories-limit").innerText = this._setCalories;
+  }
+
+  _displayTotalCalories() {
+    document.querySelector("#calories-total").innerText = this._totalCalories;
+  }
+
+  _displayCaloriesConsumed() {
+    document.querySelector("#calories-consumed").innerText =
+      this._consumedCalories;
+  }
+
+  _displayBurnedCalories() {
+    document.querySelector("#calories-burned").innerText = this._burnedCalories;
+  }
+
+  _displayRemainingCalories() {
+    document.querySelector("#calories-remaining").innerText =
+      this._setCalories - this._totalCalories;
+  }
+
+  _displayMeals(array) {
+    document.querySelector("#meal-items").innerHTML = "";
+    const arr = array;
+    arr.forEach((meal) => {
+      const div = document.createElement("div");
+      div.classList.add("card");
+      div.classList.add("my-2");
+      div.innerHTML = `
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between">
+            <h4 class="mx-1">${meal.name}</h4>
+            <div
+              class="fs-1 bg-primary text-white text-center rounded-2 px-2 px-sm-5"
+            >
+              ${meal.calories}
+            </div>
+            <button class="delete btn btn-danger btn-sm mx-2" id=${meal.id}>
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>`;
+      document.querySelector("#meal-items").appendChild(div);
+    });
+
+    document.querySelectorAll(".delete").forEach((button) => {
+      button.addEventListener("click", (e) => {
+        const targetId = e.target.closest("button").getAttribute("id");
+        this.removeMeal(targetId);
+      });
+    });
+  }
+
+  _displayWorkout(array) {
+    document.querySelector("#workout-items").innerHTML = "";
+    const arr = array;
+    arr.forEach((workout) => {
+      const div = document.createElement("div");
+      div.classList.add("card");
+      div.classList.add("my-2");
+      div.innerHTML = `
+        <div class="card-body">
+          <div class="d-flex align-items-center justify-content-between">
+            <h4 class="mx-1">${workout.name}</h4>
+            <div
+              class="fs-1 bg-secondary text-white text-center rounded-2 px-2 px-sm-5"
+            >
+              ${workout.calories}
+            </div>
+            <button class="delete btn btn-danger btn-sm mx-2" id= ${workout.id}>
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>`;
+      document.querySelector("#workout-items").appendChild(div);
+    });
+
+    document.querySelectorAll(".delete").forEach((button) => {
+      button.addEventListener("click", (e) => {
+        const workoutId = e.target.closest("button").getAttribute("id");
+        this.removeWorkout(workoutId);
+      });
+    });
+  }
+
+  _displayProgress() {
+    const progressBar = document.querySelector("#calorie-progress");
+    const percentage = (this._totalCalories / this._setCalories) * 100;
+    const width = Math.min(percentage, 100);
+
+    progressBar.style.width = `${width}%`;
+    if (this._totalCalories > this._setCalories) {
+      progressBar.classList.remove("bg-light");
+      progressBar.classList.add("bg-danger");
+      document.querySelector("#remaining-card").classList.remove("bg-light");
+      document.querySelector("#remaining-card").classList.add("bg-danger");
+    } else {
+      progressBar.classList.remove("bg-danger");
+      progressBar.classList.add("bg-primary");
+      document.querySelector("#remaining-card").classList.remove("bg-danger");
+      document.querySelector("#remaining-card").classList.add("bg-light");
+    }
+  }
+
+  _displayFilterBars() {
+    if (this._meals.length === 0) {
+      document.querySelector("#filter-meals").style.display = "none";
+    } else {
+      document.querySelector("#filter-meals").style.display = "block";
+    }
+    if (this._workouts.length === 0) {
+      document.querySelector("#filter-workouts").style.display = "none";
+    } else {
+      document.querySelector("#filter-workouts").style.display = "block";
+    }
+  }
+
+  _renderStats() {
+    this._displayBurnedCalories();
+    this._displayCaloriesConsumed();
+    this._displayRemainingCalories();
+    this._displaySetCalories();
+    this._displayTotalCalories();
+    this._displayProgress();
+    this._displayMeals(this._meals);
+    this._displayWorkout(this._workouts);
+    this._displayFilterBars();
+  }
+}
+
+export default CalorieTracker;
